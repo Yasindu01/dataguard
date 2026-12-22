@@ -59,7 +59,8 @@ def _start(api: Api) -> None:
     if dataset and st.button("Start the assessment", type="primary", key="assess"):
         with st.spinner("Checking the data against the ontology ..."):
             run = api.post(f"/datasets/{dataset['id']}/assess")
-        st.session_state.pop("run", None)  # show the new run, which is the first one
+        # Forgetting the old choice is not enough: the browser keeps it until it gets a new one.
+        st.session_state["run"] = run["id"]
         finish(f"The assessment is ready. Overall score: {percent(run['overall_score'])}.")
 
 

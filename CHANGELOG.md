@@ -8,6 +8,11 @@ This project follows [semantic versioning](https://semver.org). The ontology has
 
 - The demo script runs inside the API container again: `httpx` and `python-dotenv` are now installed in the API
   image, and a test checks that every package the script imports is declared there.
+- **Assessments page:** a new assessment is selected as soon as it is ready. Before, the browser kept showing the
+  earlier one.
+- **Upload box:** it now shows the real limit of 50 MB per file instead of 200 MB.
+- **Mapping page:** a mapping without proposal details, for example one saved by the demo script, is shown as a table
+  of files, columns, meanings and links instead of `{...}`.
 
 ### Changed
 

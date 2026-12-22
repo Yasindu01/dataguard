@@ -189,6 +189,45 @@ def test_edit_the_mapping_as_json(client, open_page):
     assert "Version 2: **confirmed**" in texts(screen)
 
 
+def test_a_mapping_without_a_proposal_is_shown_as_a_table(client, open_page):
+    dataset_id = upload_dirty_files(client)
+    client.put(f"/datasets/{dataset_id}/mapping", json=read_mapping_file())
+    screen = open_page("ann", "Mapping")
+
+    table = screen.dataframe[0].value
+    assert list(table.columns) == ["File", "Column", "Meaning", "Link to"]
+    rows = {tuple(row) for row in table.itertuples(index=False)}
+    orders, items = "orders_dirty.csv", "order_items_dirty.csv"
+    assert (orders, "ord_id", "order number of order", "") in rows
+    assert (orders, "cust", "identifier of person, linked from order by customer", "") in rows
+    assert (orders, "stat", 'the value "cancelled" means cancelled order', "") in rows
+    assert (items, "ord_id", "ordered item", "orders_dirty.csv, column ord_id") in rows
+    assert not screen.json
+    assert screen.button(key="save_json")  # the editor is still there
+
+    assert screen.dataframe[0].value.equals(open_page("vic", "Mapping").dataframe[0].value)
+
+
+def test_a_new_assessment_is_selected_when_it_is_ready(client, open_page):
+    _, old = assessed(client)
+    files = {name: (FIXTURES_DIR / name).read_bytes() for name in DIRTY_FILES}
+    dataset_id = upload(client, files, "Second shop").json()["id"]
+    client.put(f"/datasets/{dataset_id}/mapping", json=read_mapping_file())
+    screen = open_page("ann", "Assessments")
+    screen.selectbox(key="run").set_value(old["id"]).run()
+    screen.selectbox(key="assess_dataset").set_value(dataset_id).run()
+
+    click(screen, "assess")
+
+    new = client.get("/runs").json()[0]
+    assert new["dataset_id"] == dataset_id
+    assert screen.session_state["run"] == new["id"]
+    # The browser keeps its old choice unless the page sends the new one.
+    assert screen.selectbox(key="run").proto.set_value
+    screen.run()
+    assert screen.selectbox(key="run").value == new["id"]
+
+
 def test_a_viewer_reads_but_gets_no_buttons(client, open_page):
     dataset_id, _ = assessed(client)
     client.post(f"/datasets/{dataset_id}/mapping/propose")

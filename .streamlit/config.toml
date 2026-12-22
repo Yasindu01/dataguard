@@ -1,6 +1,7 @@
 # Used when the UI is started from the project folder (docker/Dockerfile.ui has its own options).
 [server]
 address = "127.0.0.1"  # only this computer, not the whole local network
+maxUploadSize = 50     # MB per file, the same as DATAGUARD_MAX_FILE_MB
 
 [browser]
 gatherUsageStats = false

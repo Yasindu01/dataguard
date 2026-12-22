@@ -9,4 +9,4 @@ RUN useradd --create-home dataguard
 USER dataguard
 
 EXPOSE 8501
-CMD ["streamlit", "run", "src/dataguard/ui/app.py", "--server.address=0.0.0.0", "--server.port=8501", "--browser.gatherUsageStats=false"]
+CMD ["streamlit", "run", "src/dataguard/ui/app.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.maxUploadSize=50", "--browser.gatherUsageStats=false"]

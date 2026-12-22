@@ -5,6 +5,7 @@ back to the matching service, which checks them; this page decides nothing itsel
 """
 
 import json
+import re
 from typing import Any
 
 import streamlit as st
@@ -13,6 +14,7 @@ from dataguard.ui.api_client import Api, ApiError, NotFoundError
 from dataguard.ui.common import WORK_WITH_DATA, Me, choose_dataset, finish, may, percent, plain
 
 KEEP, UNMAP, RESET = "keep", "unmap", "reset"
+WORD = re.compile(r"[A-Z]?[a-z0-9]+|[A-Z]+")
 
 
 def show(api: Api, me: Me) -> None:
@@ -35,11 +37,57 @@ def show(api: Api, me: Me) -> None:
 
     st.write(f"Version {version['version']}: **{version['status']}**")
     if version["details"] is None:
-        st.json(version["mapping"], expanded=False)
+        _show_table(version["mapping"])
     else:
         _review(api, url, version, analyst)
     if analyst:
         _edit_as_json(api, url, version)
+
+
+def _show_table(mapping: dict[str, Any]) -> None:
+    """Show a mapping that has no proposal details, for example one that was sent as JSON."""
+    rows = [
+        {"File": file["file"], "Column": column, "Meaning": meaning, "Link to": link}
+        for file in mapping["files"]
+        for entity in file["entities"]
+        for column, meaning, link in _entity_rows(entity, file["entities"])
+    ]
+    st.dataframe(rows, hide_index=True)
+    st.caption("Columns that are not in this table are not used.")
+
+
+def _entity_rows(
+    entity: dict[str, Any], entities: list[dict[str, Any]]
+) -> list[tuple[str, str, str]]:
+    """The column, meaning and link of everything one entity takes from its file."""
+    kind = _words(entity["target_class"])
+    linked = "".join(
+        f", linked from {_words(other['target_class'])} by {_words(link['property'])}"
+        for other in entities
+        for link in other["links"]
+        if link["entity"] == entity["name"]
+    )
+    rows = [
+        (p["column"], f"{_words(p['property'])} of {kind}{linked}", "")
+        for p in entity["properties"]
+    ]
+    key = entity["key_column"]
+    if key and key not in {p["column"] for p in entity["properties"]}:
+        rows.append((key, f"key of {kind}{linked}", ""))
+    rows += [
+        (v["column"], f'the value "{v["value"]}" means {_words(v["target_class"])}', "")
+        for v in entity["value_classes"]
+    ]
+    rows += [
+        (k["column"], _words(k["property"]), f"{k['file']}, column {k['key_column']}")
+        for k in entity["foreign_keys"]
+    ]
+    return rows
+
+
+def _words(term: str) -> str:
+    """``schema:orderNumber`` becomes ``order number``."""
+    return " ".join(WORD.findall(term.rpartition(":")[2])).lower()
 
 
 def _review(api: Api, url: str, version: dict[str, Any], analyst: bool) -> None:
