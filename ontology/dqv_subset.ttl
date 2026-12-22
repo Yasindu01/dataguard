@@ -1,0 +1,43 @@
+# The W3C Data Quality Vocabulary (DQV) terms that DataGuard reuses, with their original IRIs.
+# Source: https://www.w3.org/TR/vocab-dqv/
+
+@prefix dqv: <http://www.w3.org/ns/dqv#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<https://github.com/Yasindu01/dataguard/ontology/dqv-subset> a owl:Ontology ;
+    rdfs:label "DQV subset used by DataGuard"@en ;
+    rdfs:comment "Declares only the DQV terms that DataGuard needs."@en ;
+    rdfs:seeAlso <http://www.w3.org/ns/dqv> .
+
+dqv:Dimension a owl:Class ;
+    rdfs:label "Dimension"@en ;
+    rdfs:comment "A criterion for assessing quality, for example completeness."@en .
+
+dqv:Metric a owl:Class ;
+    rdfs:label "Metric"@en ;
+    rdfs:comment "A standard way to measure a quality dimension."@en .
+
+dqv:QualityMeasurement a owl:Class ;
+    rdfs:label "Quality Measurement"@en ;
+    rdfs:comment "The evaluation of one dataset against one metric."@en .
+
+dqv:inDimension a owl:ObjectProperty ;
+    rdfs:label "in dimension"@en ;
+    rdfs:comment "The dimension that a metric measures."@en ;
+    rdfs:range dqv:Dimension .
+
+dqv:isMeasurementOf a owl:ObjectProperty ;
+    rdfs:label "is measurement of"@en ;
+    rdfs:comment "The metric that was observed."@en ;
+    rdfs:range dqv:Metric .
+
+dqv:value a owl:DatatypeProperty ;
+    rdfs:label "value"@en ;
+    rdfs:comment "The value computed by the metric."@en ;
+    rdfs:domain dqv:QualityMeasurement .
+
+dqv:computedOn a owl:ObjectProperty ;
+    rdfs:label "computed on"@en ;
+    rdfs:comment "The resource, for example a dataset, on which the measurement was made."@en ;
+    rdfs:domain dqv:QualityMeasurement .

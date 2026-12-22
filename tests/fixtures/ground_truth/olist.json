@@ -1,0 +1,182 @@
+{
+  "files": [
+    {
+      "file": "olist_orders_dataset.csv",
+      "entities": [
+        {
+          "name": "order",
+          "target_class": "schema:Order",
+          "links": [
+            {
+              "property": "schema:orderDelivery",
+              "entity": "delivery"
+            },
+            {
+              "property": "schema:orderStatus",
+              "entity": "status"
+            }
+          ],
+          "foreign_keys": [
+            {
+              "column": "customer_id",
+              "property": "schema:customer",
+              "file": "olist_customers_dataset.csv",
+              "key_column": "customer_id",
+              "entity": "customer"
+            }
+          ],
+          "value_classes": [
+            {
+              "column": "order_status",
+              "value": "canceled",
+              "target_class": "dg:CancelledOrder"
+            }
+          ],
+          "properties": [
+            {
+              "column": "order_id",
+              "property": "schema:orderNumber",
+              "type": "string"
+            },
+            {
+              "column": "order_purchase_timestamp",
+              "property": "schema:orderDate",
+              "type": "dateTime"
+            }
+          ]
+        },
+        {
+          "name": "delivery",
+          "target_class": "schema:ParcelDelivery",
+          "properties": [
+            {
+              "column": "order_delivered_customer_date",
+              "property": "dg:deliveredDate",
+              "type": "dateTime"
+            },
+            {
+              "column": "order_estimated_delivery_date",
+              "property": "schema:expectedArrivalUntil",
+              "type": "dateTime"
+            }
+          ]
+        },
+        {
+          "name": "status",
+          "target_class": "schema:OrderStatus",
+          "key_column": "order_status",
+          "properties": [
+            {
+              "column": "order_status",
+              "property": "schema:name",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "olist_order_items_dataset.csv",
+      "entities": [
+        {
+          "name": "item",
+          "target_class": "schema:OrderItem",
+          "links": [
+            {
+              "property": "schema:orderedItem",
+              "entity": "product"
+            }
+          ],
+          "foreign_keys": [
+            {
+              "column": "order_id",
+              "property": "schema:orderedItem",
+              "file": "olist_orders_dataset.csv",
+              "key_column": "order_id",
+              "entity": "order",
+              "inverse": true
+            }
+          ],
+          "properties": [
+            {
+              "column": "order_item_id",
+              "property": "schema:identifier",
+              "type": "string"
+            },
+            {
+              "column": "price",
+              "property": "dg:unitPrice",
+              "type": "decimal"
+            },
+            {
+              "column": "freight_value",
+              "property": "dg:freightValue",
+              "type": "decimal"
+            }
+          ]
+        },
+        {
+          "name": "product",
+          "target_class": "schema:Product",
+          "key_column": "product_id",
+          "properties": [
+            {
+              "column": "product_id",
+              "property": "schema:identifier",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "olist_customers_dataset.csv",
+      "entities": [
+        {
+          "name": "customer",
+          "target_class": "schema:Person",
+          "key_column": "customer_unique_id",
+          "properties": [
+            {
+              "column": "customer_id",
+              "property": "schema:identifier",
+              "type": "string"
+            },
+            {
+              "column": "customer_unique_id",
+              "property": "schema:identifier",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "olist_order_payments_dataset.csv",
+      "entities": [
+        {
+          "name": "payment_method",
+          "target_class": "schema:PaymentMethod",
+          "key_column": "payment_type",
+          "foreign_keys": [
+            {
+              "column": "order_id",
+              "property": "schema:paymentMethod",
+              "file": "olist_orders_dataset.csv",
+              "key_column": "order_id",
+              "entity": "order",
+              "inverse": true
+            }
+          ],
+          "properties": [
+            {
+              "column": "payment_type",
+              "property": "schema:name",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

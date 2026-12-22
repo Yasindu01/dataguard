@@ -1,0 +1,88 @@
+@startuml matching_classes
+title Adapters and the stages of the column matching
+skinparam classAttributeIconSize 0
+hide empty members
+
+package "adapters.llm" {
+  abstract class LLMClient <<Adapter>> {
+    + ask_json(prompt, schema) : dict
+    # {abstract} _send(prompt, schema) : str
+  }
+  class GeminiClient
+  class QwenClient
+  class FakeLLM {
+    + prompts : list
+  }
+  class LLMUnavailableError
+  class "prompt_builder" as PromptBuilder <<module>> {
+    + mask_value(value) : str
+    + masked_samples(values) : list
+    + render_prompt(task, columns, terms) : str
+  }
+  class "factory" as LLMFactory <<Factory>> {
+    + create_llm_client(settings) : LLMClient
+  }
+  LLMClient <|-- GeminiClient
+  LLMClient <|-- QwenClient
+  LLMClient <|-- FakeLLM
+  LLMClient ..> LLMUnavailableError : raises
+  LLMFactory ..> LLMClient : creates
+}
+
+package "adapters.embeddings" {
+  abstract class EmbeddingModel <<Adapter>> {
+    + {abstract} similarities(queries, documents) : matrix
+  }
+  class TfidfEmbeddings
+  class SentenceTransformerEmbeddings
+  EmbeddingModel <|-- TfidfEmbeddings
+  EmbeddingModel <|-- SentenceTransformerEmbeddings
+}
+
+package "services.matching" {
+  class MatchingService <<Pipe and filter>> {
+    + propose(tables) : MappingProposal
+  }
+  class OntologyTerms {
+    + entity_classes
+    + properties
+    + relations
+    + keys
+  }
+  class "columns" as Columns <<stage 1>> {
+    + profile_columns(tables)
+  }
+  class "candidates" as Candidates <<stage 2: neural>> {
+    + score_candidates(...) : NeuralScores
+  }
+  class "filters" as Filters <<stage 3: symbolic>> {
+    + check_range(column, property)
+    + check_structure(concept, main_class)
+    + find_keys(columns)
+    + find_value_links(columns, keys)
+    + find_links(value_links, main_classes)
+  }
+  class "assignment" as Assignment <<stage 4>> {
+    + assign(columns, options) : Assignment
+  }
+  class "proposal" as Proposal <<stage 5>> {
+    + build_file_mapping(...) : FileMapping
+  }
+  class Concept {
+    + data_property
+    + target_class
+    + via
+  }
+  MatchingService --> OntologyTerms
+  MatchingService ..> Columns
+  MatchingService ..> Candidates
+  MatchingService ..> Filters
+  MatchingService ..> Assignment
+  MatchingService ..> Proposal
+  Candidates ..> Concept
+  Candidates ..> PromptBuilder
+}
+
+MatchingService --> LLMClient : uses the interface only
+MatchingService --> EmbeddingModel : uses the interface only
+@enduml

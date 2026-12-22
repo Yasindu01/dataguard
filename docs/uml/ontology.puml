@@ -1,0 +1,96 @@
+@startuml ontology
+title DataGuard ontology 0.6.0
+hide circle
+hide methods
+hide empty members
+
+skinparam class {
+  BackgroundColor<<schema>> #DDEBF7
+  BackgroundColor<<dqv>> #E2EFDA
+  BackgroundColor<<new>> #FFE699
+}
+
+legend right
+  |= Colour |= Meaning |
+  |<#DDEBF7> blue | reused from schema.org |
+  |<#E2EFDA> green | reused from W3C DQV |
+  |<#FFE699> yellow | new in DataGuard (dg:) |
+  New properties on reused classes start with "dg:".
+end legend
+
+package "E-commerce domain" {
+  class "schema:Order" as Order <<schema>> {
+    orderNumber : string
+    orderDate : dateTime
+  }
+  class "schema:OrderItem" as OrderItem <<schema>> {
+    orderQuantity : decimal
+    priceCurrency : string
+    <b>dg:unitPrice</b> : decimal
+    <b>dg:freightValue</b> : decimal
+    <b>dg:isReturn</b> : boolean
+  }
+  class "schema:ParcelDelivery" as Delivery <<schema>> {
+    expectedArrivalUntil : dateTime
+    <b>dg:deliveredDate</b> : dateTime
+  }
+  class "schema:Product" as Product <<schema>>
+  class "schema:Person" as Person <<schema>>
+  class "schema:Organization" as Organization <<schema>>
+  class "schema:PaymentMethod" as PaymentMethod <<schema>>
+  class "schema:OrderStatus" as OrderStatus <<schema>>
+
+  class "dg:CancelledOrder" as CancelledOrder <<new>>
+  class "dg:ReturnItem" as ReturnItem <<new>>
+  class "dg:DeliveryDelay" as DeliveryDelay <<new>>
+
+  note "identifier and name can be used on every class.\nEvery individual also has dg:sourceFile and dg:sourceRow." as N1
+  note right of OrderItem : dg:groupedBy orderNumber:\nrows about lines repeat this number
+  note bottom of ReturnItem : defined as an OrderItem\nwith isReturn = true
+  note bottom of DeliveryDelay : filled by the rule delivery_delay.rq:\ndeliveredDate > expectedArrivalUntil
+}
+
+Order --> OrderItem : orderedItem
+OrderItem --> Product : orderedItem
+Order --> Delivery : orderDelivery
+OrderItem --> Delivery : orderDelivery
+Order --> Person : customer, seller
+Order --> Organization : customer, seller
+Order --> PaymentMethod : paymentMethod
+Order --> OrderStatus : orderStatus
+
+Order <|-- CancelledOrder
+OrderItem <|-- ReturnItem
+Delivery <|-- DeliveryDelay
+
+package "Quality model" {
+  class "dqv:Dimension" as Dimension <<dqv>>
+  class "dqv:Metric" as Metric <<dqv>>
+  class "dqv:QualityMeasurement" as Measurement <<dqv>> {
+    value
+    computedOn
+  }
+  class "dg:QualityConstraint" as Constraint <<new>> {
+    onClass
+    onProperty
+    exceptClass
+    comparedWith
+    value
+    perValue : boolean
+  }
+  class "dg:ConstraintType" as ConstraintType <<new>>
+  class "dg:Severity" as Severity <<new>>
+  class "dg:FitnessProfile" as Profile <<new>>
+}
+
+Metric <|-- Constraint
+Metric --> Dimension : inDimension
+Measurement --> Metric : isMeasurementOf
+Constraint --> Dimension : measuresDimension
+Constraint --> ConstraintType : constraintType
+Constraint --> Severity : severity
+Profile --> Constraint : requiresConstraint
+
+class "SHACL shape" as Shape <<generated>>
+Shape --> Constraint : dg:fromConstraint
+@enduml

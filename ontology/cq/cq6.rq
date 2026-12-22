@@ -1,0 +1,6 @@
+# CQ6: Which constraints are required by the RevenueReporting profile?
+PREFIX dg: <https://github.com/Yasindu01/dataguard/ontology#>
+
+SELECT DISTINCT ?constraint WHERE {
+    dg:RevenueReporting dg:requiresConstraint ?constraint .
+}

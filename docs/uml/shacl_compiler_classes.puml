@@ -1,0 +1,65 @@
+@startuml shacl_compiler_classes
+title SHACL compiler - Strategy, Registry and Factory
+hide empty members
+
+class "shacl_compiler" as Module <<module>> {
+  compile_shapes(ontology) : Graph
+}
+
+class QualityConstraint <<dataclass>> {
+  iri
+  rule
+  on_class
+  types
+  severity
+  dimension
+  on_property
+  compared_with
+  except_class
+  value
+  per_value
+}
+
+class "registry" as Registry <<module>> {
+  register(constraint_type)
+  get_compiler(constraint_type) : ConstraintCompiler
+}
+
+abstract class ConstraintCompiler {
+  add_target(shapes, shape, constraint, ontology)
+  {abstract} add_rule(shapes, shape, constraint, ontology)
+}
+
+abstract class PropertyCompiler {
+  parameter
+  parameter_value(constraint)
+}
+
+abstract class SparqlCompiler {
+  {abstract} condition(constraint, ontology) : Condition
+}
+
+class MaxCountCompiler
+
+Module --> QualityConstraint : reads from the ontology
+Module --> Registry : asks for a compiler
+Registry o--> ConstraintCompiler : one for each constraint type
+
+ConstraintCompiler <|-- PropertyCompiler
+ConstraintCompiler <|-- SparqlCompiler
+ConstraintCompiler <|-- MaxCountCompiler
+
+PropertyCompiler <|-- MinCountCompiler
+PropertyCompiler <|-- MaxValuesCompiler
+PropertyCompiler <|-- DatatypeCompiler
+PropertyCompiler <|-- MinExclusiveCompiler
+PropertyCompiler <|-- MinInclusiveCompiler
+PropertyCompiler <|-- PatternCompiler
+
+SparqlCompiler <|-- SharedValueCompiler
+SparqlCompiler <|-- NotBeforeCompiler
+SparqlCompiler <|-- FlagInstancesCompiler
+
+MaxCountCompiler ..> MaxValuesCompiler : values of one individual
+MaxCountCompiler ..> SharedValueCompiler : when perValue is true
+@enduml

@@ -1,0 +1,12 @@
+# CQ3: Which deliveries were delivered before the order was placed?
+PREFIX dg: <https://github.com/Yasindu01/dataguard/ontology#>
+PREFIX schema: <https://schema.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+SELECT DISTINCT ?delivery WHERE {
+    ?order schema:orderDelivery ?delivery ;
+           schema:orderDate ?orderDate .
+    ?delivery dg:deliveredDate ?deliveredDate .
+    # The conversion fails for text that is not a date, so such rows are left out.
+    FILTER (xsd:dateTime(?deliveredDate) < xsd:dateTime(?orderDate))
+}

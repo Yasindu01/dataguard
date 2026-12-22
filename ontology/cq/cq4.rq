@@ -1,0 +1,12 @@
+# CQ4: Which order items are returns?
+# The first part finds items already classified as returns, the second part finds
+# items that the reasoner would classify, so the query works before and after reasoning.
+PREFIX dg: <https://github.com/Yasindu01/dataguard/ontology#>
+PREFIX schema: <https://schema.org/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT DISTINCT ?item WHERE {
+    { ?item a dg:ReturnItem }
+    UNION
+    { ?item a/rdfs:subClassOf* schema:OrderItem ; dg:isReturn true }
+}

@@ -1,0 +1,78 @@
+@startuml use_case
+title DataGuard - use cases
+left to right direction
+skinparam packageStyle rectangle
+
+actor Viewer
+actor Analyst
+actor "Ontology Curator" as Curator
+actor Admin
+
+' A role on the left of the arrow can do everything the other role can do.
+Analyst --|> Viewer
+Curator --|> Viewer
+Admin --|> Viewer
+
+rectangle DataGuard {
+  usecase "Log in" as UC_Login
+  usecase "View assessment reports" as UC_View
+  usecase "Export a report" as UC_Export
+  usecase "View ontology versions\nand their differences" as UC_Versions
+
+  usecase "Upload a dataset" as UC_Upload
+  usecase "Confirm column mapping" as UC_Map
+  usecase "Match columns to concepts" as UC_Match
+  usecase "Assess a dataset" as UC_Assess
+  usecase "Check fitness for use" as UC_Fitness
+  usecase "Delete own runs" as UC_Delete
+  usecase "Review and correct\na proposed mapping" as UC_Review
+  usecase "Explain a report in\nplain language" as UC_Explain
+  usecase "Check every sentence\nagainst the report" as UC_Ground
+
+  usecase "Refine the ontology\n(competency question)" as UC_Refine
+  usecase "Propose a property for\nan unmapped column" as UC_Column
+  usecase "Verify and repair a proposal" as UC_Verify
+  usecase "Approve or reject a proposal" as UC_Approve
+  usecase "Publish a change" as UC_Publish
+  usecase "Check the ontology" as UC_Check
+  usecase "Roll back an ontology version" as UC_Rollback
+
+  usecase "Manage users and roles" as UC_Users
+}
+
+Viewer --> UC_Login
+Viewer --> UC_View
+Viewer --> UC_Export
+Viewer --> UC_Versions
+
+Analyst --> UC_Upload
+Analyst --> UC_Map
+Analyst --> UC_Assess
+Analyst --> UC_Delete
+Analyst --> UC_Explain
+
+Curator --> UC_Refine
+Curator --> UC_Column
+Curator --> UC_Approve
+Curator --> UC_Publish
+Curator --> UC_Rollback
+
+Admin --> UC_Users
+
+UC_Map ..> UC_Match : <<include>>
+UC_Review ..> UC_Map : <<extend>>
+UC_Explain ..> UC_Ground : <<include>>
+UC_Assess ..> UC_Fitness : <<include>>
+UC_Refine ..> UC_Verify : <<include>>
+UC_Column ..> UC_Verify : <<include>>
+UC_Column ..> UC_Match : <<extend>>
+UC_Verify ..> UC_Check : <<include>>
+UC_Publish ..> UC_Check : <<include>>
+UC_Rollback ..> UC_Check : <<include>>
+
+note bottom of UC_Login
+  Every use case except the health check
+  needs a login; the access matrix decides
+  which role may do what.
+end note
+@enduml

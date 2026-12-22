@@ -1,0 +1,51 @@
+@startuml assess_sequence
+title POST /datasets/{id}/assess
+
+actor Analyst
+participant "runs router" as Router
+participant DatasetService
+participant AssessmentService
+participant ValidationService
+participant "metrics" as Metrics
+participant "dqv" as Dqv
+participant EventBus
+participant RunRepository
+database SQLite
+
+Analyst -> Router : POST /datasets/{id}/assess
+Router -> DatasetService : get_confirmed_mapping(id)
+alt only a proposed mapping
+  DatasetService --> Router : MappingNotConfirmedError
+  Router --> Analyst : 409 "Confirm it first"
+end
+Router -> DatasetService : load_tables(id)
+Router -> AssessmentService : assess(id, tables, mapping)
+AssessmentService -> RunRepository : add(run: created)
+RunRepository -> SQLite : INSERT
+AssessmentService -> RunRepository : update(run: mapping)
+AssessmentService -> EventBus : lift started
+AssessmentService -> ValidationService : lift(tables, mapping)
+AssessmentService -> EventBus : lift finished
+AssessmentService -> RunRepository : update(run: validating)
+AssessmentService -> ValidationService : infer(graph)
+AssessmentService -> ValidationService : check(graph)
+ValidationService --> AssessmentService : violations with dimensions
+AssessmentService -> Metrics : pass_rate, weighted_mean, overall_score
+AssessmentService -> AssessmentService : coverage and fitness verdicts
+AssessmentService -> Dqv : build_dqv(summary)
+AssessmentService -> Dqv : check_dqv(graph)
+note right of EventBus
+  every stage publishes
+  "started" and "finished"
+end note
+alt a stage fails
+  AssessmentService -> RunRepository : update(run: failed, error)
+  AssessmentService --> Router : error
+  Router --> Analyst : 4xx with the message
+else all stages pass
+  AssessmentService -> RunRepository : update(run: completed, summary, DQV)
+  RunRepository -> SQLite : UPDATE
+  AssessmentService --> Router : run
+  Router --> Analyst : 201 run with overall score
+end
+@enduml

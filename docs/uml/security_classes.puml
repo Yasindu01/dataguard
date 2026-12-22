@@ -1,0 +1,88 @@
+@startuml security_classes
+title Security - users, roles, the access matrix and the one dependency
+
+package domain {
+  class User <<dataclass>> {
+    id: str
+    username: str
+    role: str
+    is_active: bool
+    created_at: datetime
+  }
+  enum Role {
+    admin
+    curator
+    analyst
+    viewer
+  }
+}
+
+package "services.security" {
+  class permissions <<module>> {
+    PERMISSIONS: dict[role, set[action]]
+    is_allowed(role, action): bool
+    allowed_actions(role): list[action]
+  }
+  enum Action {
+    manage users
+    change ontology
+    work with data
+    read
+  }
+  class UserService {
+    create(username, password, role): User
+    list_users(): list[User]
+    change_role(username, role): User
+    deactivate(username): User
+    authenticate(username, password): User?
+    bootstrap_admin(username, password): User?
+  }
+  class passwords <<module>> {
+    hash_password(password): str
+    verify_password(password, hash): bool
+  }
+  class TokenService {
+    create(user): str
+    read(token): username
+  }
+  class tokens <<module>> {
+    resolve_secret(secret, allow_insecure): str
+  }
+}
+
+package repositories {
+  class UserRepository {
+    add(user, password_hash)
+    get_by_username(name): User?
+    password_hash(name): str?
+    list_all(): list[User]
+    update(user)
+  }
+}
+
+package api {
+  class security <<module>> {
+    current_user(request, token): User
+    require(action): dependency
+    Admin, Curator, Analyst, Reader
+  }
+  class "routers (auth, users, datasets,\nruns, ontology)" as Routers
+}
+
+User --> Role
+permissions ..> Role
+permissions ..> Action
+UserService --> UserRepository
+UserService ..> passwords : bcrypt
+UserRepository ..> User
+TokenService ..> User : HS256 JWT
+security ..> TokenService : read token
+security ..> UserService : load user
+security ..> permissions : is_allowed
+Routers ..> security : one action\nper endpoint
+
+note bottom of permissions
+  The matrix is written once, as data.
+  Only /health and /auth/token need no action.
+end note
+@enduml

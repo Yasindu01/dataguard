@@ -1,0 +1,46 @@
+{
+  "_comment": "exact: the answer must be exactly this set. at_least: these answers must stay, more are allowed (CQ5 and CQ6 ask about the constraints, and a new constraint may add an answer).",
+  "cq1": {
+    "match": "exact",
+    "answers": [
+      "http://example.org/order2",
+      "http://example.org/order3"
+    ]
+  },
+  "cq2": {
+    "match": "exact",
+    "answers": [
+      "http://example.org/item3",
+      "http://example.org/item4"
+    ]
+  },
+  "cq3": {
+    "match": "exact",
+    "answers": [
+      "http://example.org/delivery2"
+    ]
+  },
+  "cq4": {
+    "match": "exact",
+    "answers": [
+      "http://example.org/item2"
+    ]
+  },
+  "cq5": {
+    "match": "at_least",
+    "answers": [
+      "https://github.com/Yasindu01/dataguard/ontology#C7"
+    ]
+  },
+  "cq6": {
+    "match": "at_least",
+    "answers": [
+      "https://github.com/Yasindu01/dataguard/ontology#C1",
+      "https://github.com/Yasindu01/dataguard/ontology#C3",
+      "https://github.com/Yasindu01/dataguard/ontology#C5",
+      "https://github.com/Yasindu01/dataguard/ontology#C6",
+      "https://github.com/Yasindu01/dataguard/ontology#C8",
+      "https://github.com/Yasindu01/dataguard/ontology#C9"
+    ]
+  }
+}

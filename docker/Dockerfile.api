@@ -1,0 +1,24 @@
+FROM python:3.11-slim
+
+# HermiT, the OWL reasoner used through Owlready2, needs a Java runtime.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends default-jre-headless \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY pyproject.toml README.md LICENSE ./
+COPY src ./src
+RUN pip install --no-cache-dir ".[api]"
+COPY ontology ./ontology
+
+# The demo content: docker compose exec api python scripts/demo_seed.py
+COPY scripts/demo_seed.py ./scripts/
+COPY tests/fixtures/orders_dirty.csv tests/fixtures/order_items_dirty.csv \
+     tests/fixtures/mapping_synthetic.json ./tests/fixtures/
+
+# Run as a normal user that owns only the data folder.
+RUN useradd --create-home dataguard && mkdir data && chown dataguard data
+USER dataguard
+
+EXPOSE 8000
+CMD ["uvicorn", "--factory", "dataguard.api.app:create_app", "--host", "0.0.0.0", "--port", "8000"]

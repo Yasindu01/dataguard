@@ -1,0 +1,87 @@
+{
+  "files": [
+    {
+      "file": "online_retail.csv",
+      "entities": [
+        {
+          "name": "order",
+          "target_class": "schema:Order",
+          "key_column": "InvoiceNo",
+          "links": [
+            {
+              "property": "schema:orderedItem",
+              "entity": "item"
+            },
+            {
+              "property": "schema:customer",
+              "entity": "customer"
+            }
+          ],
+          "properties": [
+            {
+              "column": "InvoiceNo",
+              "property": "schema:orderNumber",
+              "type": "string"
+            },
+            {
+              "column": "InvoiceDate",
+              "property": "schema:orderDate",
+              "type": "dateTime"
+            }
+          ]
+        },
+        {
+          "name": "item",
+          "target_class": "schema:OrderItem",
+          "links": [
+            {
+              "property": "schema:orderedItem",
+              "entity": "product"
+            }
+          ],
+          "properties": [
+            {
+              "column": "Quantity",
+              "property": "schema:orderQuantity",
+              "type": "integer"
+            },
+            {
+              "column": "UnitPrice",
+              "property": "dg:unitPrice",
+              "type": "decimal"
+            }
+          ]
+        },
+        {
+          "name": "product",
+          "target_class": "schema:Product",
+          "key_column": "StockCode",
+          "properties": [
+            {
+              "column": "StockCode",
+              "property": "schema:identifier",
+              "type": "string"
+            },
+            {
+              "column": "Description",
+              "property": "schema:name",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "customer",
+          "target_class": "schema:Person",
+          "key_column": "CustomerID",
+          "properties": [
+            {
+              "column": "CustomerID",
+              "property": "schema:identifier",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

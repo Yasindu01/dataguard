@@ -1,0 +1,49 @@
+@startuml refinement_activity
+title Ontology refinement loop
+
+start
+if (trigger?) then (competency question)
+  :Curator writes a question\nand an optional note;
+else (unmapped column)
+  :Curator sends a column that the\nmapping left unmapped;
+  :Mask at most five sample values;
+endif
+:Save the change as **Proposed**, then **Verifying**;
+:Choose the nearby ontology terms\n(embedding similarity) and the\nconstraint vocabulary;
+:round = 1;
+repeat
+  :Build the prompt: task, request, naming rules,\nnearby terms, masked samples\n(+ previous answer and failed checks in a repair);
+  :LLM answers in a fixed JSON schema:\nTurtle, SPARQL, positive example,\nnegative example, rationale;
+  if (usable JSON answer?) then (yes)
+    :1. syntax;
+    if (parses?) then (yes)
+      :2. namespace and conventions
+      3. reuse (exact label, embedding similarity)
+      4. constraints (complete, compile to SHACL)
+      5. consistency (HermiT)
+      6. competency question (positive / negative)
+      7. regression (CQ1-CQ6);
+    endif
+  endif
+  :round = round + 1;
+repeat while (a check failed and round <= max rounds (3)?) is (yes: repair)
+if (every check passed?) then (yes)
+  :**Verified**;
+  if (curator decides) then (approve)
+    :**Approved** (who and when);
+    :Run the checks again on the\nontology that is active now;
+    if (still valid?) then (yes)
+      :Save a new version, increase\nowl:versionInfo, activate it;
+      :Services recompile the SHACL shapes\n(Observer);
+      :**Published**;
+    else (no)
+      :**Rejected** (refused at publishing);
+    endif
+  else (reject)
+    :**Rejected** (curator's reason);
+  endif
+else (no)
+  :**Rejected** with every reason of every round;
+endif
+stop
+@enduml

@@ -1,0 +1,34 @@
+@startuml explanation_activity
+title Grounded explanation of a report
+
+start
+:Analyst asks for a summary of a completed run;
+:Build numbered facts from the stored report\n(scores, verdicts, rules, columns;\nno value from the data);
+:round = 1;
+repeat
+  :Build the prompt: task, facts, rules\n(+ refused answer and problems in a repair);
+  :LLM answers with sentences,\neach one with the id of one fact;
+  if (usable JSON answer?) then (no)
+    :Use the template:\nthe required facts and the worst rules;
+    :Store with source **template**;
+    stop
+  endif
+  :Check every sentence against its fact
+  1. citations (fact exists, no required fact left out)
+  2. numbers (same value, same unit)
+  3. names (rules, dimensions, purposes, columns)
+  4. concepts (in the report)
+  5. verdicts (repeated, never changed)
+  6. claims (no added or dropped negation,
+  no new quantity or judgement);
+  :round = round + 1;
+repeat while (a check failed and round <= max rounds (3)?) is (yes: repair)
+if (every check passed?) then (yes)
+  :Store with source **model**;
+else (no)
+  :Use the template;
+  :Store with source **template**\nand the reasons of the refusals;
+endif
+:Show it in the UI and in the HTML report;
+stop
+@enduml

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DataGuard report – {{ run.id }}</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 70rem; color: #1f2933; padding: 0 1rem; }
+  h1 { margin-bottom: 0.2rem; }
+  .meta { color: #52606d; margin-top: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0 2rem; font-size: 0.9rem; }
+  th, td { border-bottom: 1px solid #d9e2ec; padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+  th { background: #f0f4f8; }
+  .verdict { font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 0.3rem; }
+  .PASS { background: #d1f2dc; } .WARN { background: #fff3c4; } .FAIL { background: #ffd6d6; }
+  .NOT { background: #e4e7eb; }
+  .score { font-size: 2rem; font-weight: 700; }
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+</style>
+</head>
+<body>
+<h1>Data quality report</h1>
+<p class="meta">Run {{ run.id }} · dataset {{ run.dataset_id }} · mapping version {{ run.mapping_version }}
+ · ontology {{ summary.ontology_version }} · {{ run.created_at.strftime("%Y-%m-%d %H:%M UTC") }}</p>
+
+<p>Overall score: <span class="score">{{ percent(summary.overall_score) }}</span></p>
+<p>Coverage: {{ summary.coverage.description }}</p>
+
+{% if run.explanation %}
+<h2>Summary</h2>
+<p>{% for sentence in run.explanation.sentences %}{{ sentence.text }} {% endfor %}</p>
+<p class="meta">{% if run.explanation.source == "model" %}Written by a language model; every sentence was checked against this report.{% else %}Written from a template with the results of this report.{% endif %}</p>
+{% endif %}
+
+<h2>Fitness for use</h2>
+<table>
+  <tr><th>Purpose</th><th>Verdict</th><th>Blocking constraints</th><th>Missing data</th></tr>
+  {% for verdict in summary.verdicts %}
+  <tr>
+    <td>{{ verdict.label }}</td>
+    <td><span class="verdict {{ verdict.verdict.split()[0] }}">{{ verdict.verdict }}</span></td>
+    <td>{% for b in verdict.blocking %}{{ b.label }} ({{ b.count }}){% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+    <td>{{ verdict.missing | join(", ") }}</td>
+  </tr>
+  {% endfor %}
+</table>
+
+<h2>Scores</h2>
+<div class="charts">
+  <div>{{ dimension_chart | safe }}</div>
+  <div>{{ constraint_chart | safe }}</div>
+</div>
+
+<table>
+  <tr><th>Constraint</th><th>Dimension</th><th>Severity</th><th>Checked</th><th>Failing</th><th>Pass rate</th></tr>
+  {% for c in summary.constraints %}
+  <tr>
+    <td>{{ c.label }}</td><td>{{ c.dimension }}</td><td>{{ c.severity }}</td>
+    <td>{{ c.checked }}</td><td>{{ c.failing }}</td>
+    <td>{% if c.pass_rate is none %}not assessable ({{ c.missing | join(", ") }}){% else %}{{ percent(c.pass_rate) }}{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table>
+
+<h2>Violations ({{ summary.violations | length }})</h2>
+<table>
+  <tr><th>File</th><th>Row</th><th>Constraint</th><th>Severity</th><th>Dimension</th><th>Value</th><th>Message</th></tr>
+  {% for v in summary.violations %}
+  <tr>
+    <td>{{ v.source_file }}</td><td>{{ v.source_row }}</td><td>{{ v.constraint_id }}</td>
+    <td>{{ v.severity }}</td><td>{{ v.dimension }}</td><td>{{ v.value if v.value is not none else "" }}</td>
+    <td>{{ v.message }}</td>
+  </tr>
+  {% endfor %}
+</table>
+
+{% if summary.unresolved_links %}
+<h2>Links that point to nothing ({{ summary.unresolved_links | length }})</h2>
+<table>
+  <tr><th>File</th><th>Row</th><th>Column</th><th>Value</th></tr>
+  {% for link in summary.unresolved_links %}
+  <tr><td>{{ link.file }}</td><td>{{ link.row }}</td><td>{{ link.column }}</td><td>{{ link.value }}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+</body>
+</html>

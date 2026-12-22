@@ -1,0 +1,37 @@
+@startuml mapping_review_sequence
+title Review of a proposed mapping
+
+actor Analyst
+participant "Mapping page\n(Streamlit)" as UI
+participant "datasets router\n(FastAPI)" as API
+participant DatasetService as Datasets
+participant MatchingService as Matching
+participant Choices
+
+Analyst -> UI : Propose a mapping
+UI -> API : POST /datasets/{id}/mapping/propose
+API -> Datasets : load_tables(id)
+API -> Matching : propose(tables)
+Matching --> API : proposal with reasons
+API -> Datasets : save_proposal (status proposed)
+API --> UI : version 1
+UI --> Analyst : every column, its confidence,\n"needs review" and the alternatives
+
+Analyst -> UI : chooses another concept
+UI -> API : POST .../propose {choices}
+API -> Matching : propose(tables, choices)
+Matching -> Choices : narrow the options of the chosen columns
+Matching -> Matching : range and structure checks,\nassignment, single-valued rule
+alt the choice passes every check
+  Matching --> API : proposal with the choice
+  API -> Datasets : save_proposal (version 2)
+  API --> UI : version 2
+  Analyst -> UI : Confirm the mapping
+  UI -> API : PUT /datasets/{id}/mapping
+  API -> Datasets : save_mapping (status confirmed)
+else a check fails
+  Matching --> API : ChoiceRefusedError with the reason
+  API --> UI : 422, nothing is saved
+  UI --> Analyst : the reason
+end
+@enduml

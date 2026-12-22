@@ -1,0 +1,110 @@
+@startuml component
+title DataGuard - components and layers
+skinparam componentStyle rectangle
+
+package "UI layer" {
+  [Streamlit app: login, menu, pages] as UI
+  [api_client] as Client
+}
+package "API layer" {
+  [FastAPI routers] as API
+  [security: one access check] as ApiSecurity
+}
+package "Service layer" {
+  [ontology_service] as Ontology
+  [reasoner] as Reasoner
+  [refinement: context, prompt,\nchecks, loop] as N1
+  [versions] as Versions
+  [security: users, tokens,\naccess matrix] as Security
+  [competency_questions] as CQ
+  [matching] as N2
+  [shacl_compiler and lifting] as N3
+  [inference and validation] as Validation
+  [dataset_service] as Datasets
+  [assessment: scores, verdicts, DQV, runs] as N4
+  [report: HTML and exports] as Report
+  [events (Observer)] as Events
+  [explanations: facts,\nprompt, checks, service] as N5
+  [metrics] as Metrics
+}
+package "Adapter layer" {
+  interface LLMClient
+  interface EmbeddingModel
+  [Gemini, Qwen and fake adapters\nwith the masking prompt builder] as LLM
+  [TF-IDF and sentence-transformers adapters] as Embeddings
+}
+package "Repository layer" {
+  [repositories] as Repositories
+}
+package "Domain layer" {
+  [dataclasses] as Domain
+}
+
+folder "ontology/ (Turtle and SPARQL files)" as Files
+folder "data/ (uploaded CSV files,\nontology versions)" as CSV
+database SQLite
+
+UI --> Client
+Client --> API : HTTP + token
+API --> ApiSecurity
+ApiSecurity --> Security
+API --> Versions
+API --> Ontology
+API --> N1
+API --> N2
+API --> N4
+API --> Datasets
+API --> Validation
+API --> N5
+
+Reasoner --> Ontology
+Reasoner --> Domain
+Ontology --> Files
+N1 --> Ontology
+N1 --> Reasoner
+N1 --> N3 : constraints compile
+N1 --> CQ
+N1 --> Versions : publish
+N1 --> EmbeddingModel
+Versions --> Ontology : activate (Observer)
+Versions --> Reasoner
+Versions --> CQ
+Versions --> Repositories
+Versions --> CSV
+Ontology --> CQ
+Security --> Repositories
+N2 --> Ontology
+N3 --> Ontology
+Validation --> N3
+Validation --> Ontology
+N4 --> Validation
+Datasets --> N3
+Datasets --> Ontology
+Datasets --> Repositories
+Datasets --> CSV
+N4 --> Metrics
+N4 --> Events
+N4 --> Ontology
+API --> Report
+Report --> Domain
+N2 --> N3 : mapping check
+
+N1 --> LLMClient
+N2 --> LLMClient
+N2 --> EmbeddingModel
+N5 --> LLMClient
+N5 --> Ontology : names and concepts
+N5 --> Repositories
+N5 --> Report : stored results
+LLM -up-|> LLMClient
+Embeddings -up-|> EmbeddingModel
+
+N4 --> Repositories
+N1 --> Repositories
+Repositories --> SQLite
+Repositories --> Domain
+
+note bottom of Domain
+  Arrows never point to a higher layer.
+end note
+@enduml

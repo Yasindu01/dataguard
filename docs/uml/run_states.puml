@@ -1,0 +1,23 @@
+@startuml run_states
+title Life cycle of an assessment run (State pattern)
+
+[*] --> Created : run saved
+Created --> Mapping : lift starts
+Mapping --> Validating : graph built
+Validating --> Completed : summary and DQV saved
+Created --> Failed : error
+Mapping --> Failed : error, for example a wrong mapping
+Validating --> Failed : error
+Completed --> [*]
+Failed --> [*]
+
+state Mapping : the CSV rows are lifted\nwith the confirmed mapping
+state Validating : inference, SHACL, scores,\ncoverage, verdicts, DQV
+state Completed : report and exports available
+state Failed : the error is saved with the run
+
+note right of Failed
+  Any other step, such as Completed
+  to Validating, raises IllegalTransitionError.
+end note
+@enduml

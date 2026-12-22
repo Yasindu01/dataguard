@@ -1,0 +1,146 @@
+{
+  "about": "Planted errors in the dirty files. 'row' counts the data rows: row 1 is the first line after the header. Each data row is one order or one order item, so two rows with the same order number are two orders.",
+  "not_an_error": [
+    {
+      "file": "order_items_dirty.csv",
+      "row": 20,
+      "column": "qty",
+      "note": "negative quantity is allowed because the item is a return (exception in C6)"
+    }
+  ],
+  "violations": [
+    {
+      "file": "orders_dirty.csv",
+      "row": 2,
+      "column": "ord_dt",
+      "constraint": "C1",
+      "note": "order date is missing"
+    },
+    {
+      "file": "orders_dirty.csv",
+      "row": 3,
+      "column": "dlv_dt",
+      "constraint": "C7",
+      "note": "delivered two days before the order date"
+    },
+    {
+      "file": "orders_dirty.csv",
+      "row": 4,
+      "column": "cust",
+      "constraint": "C2",
+      "note": "customer is missing"
+    },
+    {
+      "file": "orders_dirty.csv",
+      "row": 5,
+      "column": "dlv_dt",
+      "constraint": "C10",
+      "note": "delivered three days after the expected date"
+    },
+    {
+      "file": "orders_dirty.csv",
+      "row": 6,
+      "column": "ord_id",
+      "constraint": "C3",
+      "note": "no row in order_items_dirty.csv has this order number"
+    },
+    {
+      "file": "orders_dirty.csv",
+      "row": 8,
+      "column": "ord_dt",
+      "constraint": "C4",
+      "note": "month 13 and day 45 do not exist"
+    },
+    {
+      "file": "orders_dirty.csv",
+      "row": 9,
+      "column": "ord_dt",
+      "constraint": "C4",
+      "note": "text instead of a date"
+    },
+    {
+      "file": "orders_dirty.csv",
+      "row": 10,
+      "column": "ord_id",
+      "constraint": "C8",
+      "note": "same order number as row 21"
+    },
+    {
+      "file": "orders_dirty.csv",
+      "row": 11,
+      "column": "cust",
+      "constraint": "C2",
+      "note": "customer is missing"
+    },
+    {
+      "file": "orders_dirty.csv",
+      "row": 11,
+      "column": "dlv_dt",
+      "constraint": "C10",
+      "note": "delivered one day after the expected date"
+    },
+    {
+      "file": "orders_dirty.csv",
+      "row": 12,
+      "column": "dlv_dt",
+      "constraint": "C11",
+      "note": "30 February does not exist"
+    },
+    {
+      "file": "orders_dirty.csv",
+      "row": 14,
+      "column": "exp_dlv",
+      "constraint": "C12",
+      "note": "text instead of a date"
+    },
+    {
+      "file": "orders_dirty.csv",
+      "row": 21,
+      "column": "ord_id",
+      "constraint": "C8",
+      "note": "same order number as row 10"
+    },
+    {
+      "file": "order_items_dirty.csv",
+      "row": 2,
+      "column": "prz",
+      "constraint": "C5",
+      "note": "price is zero"
+    },
+    {
+      "file": "order_items_dirty.csv",
+      "row": 5,
+      "column": "prz",
+      "constraint": "C5",
+      "note": "price is negative"
+    },
+    {
+      "file": "order_items_dirty.csv",
+      "row": 8,
+      "column": "qty",
+      "constraint": "C6",
+      "note": "quantity is zero"
+    },
+    {
+      "file": "order_items_dirty.csv",
+      "row": 11,
+      "column": "qty",
+      "constraint": "C6",
+      "note": "negative quantity, but the item is not a return"
+    },
+    {
+      "file": "order_items_dirty.csv",
+      "row": 14,
+      "column": "curr",
+      "constraint": "C9",
+      "note": "currency code is in small letters"
+    },
+    {
+      "file": "order_items_dirty.csv",
+      "row": 17,
+      "column": "curr",
+      "constraint": "C9",
+      "note": "currency symbol instead of a code"
+    }
+  ]
+}

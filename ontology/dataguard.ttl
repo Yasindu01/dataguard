@@ -1,0 +1,445 @@
+# The DataGuard extension: the terms that schema.org and DQV do not have,
+# and the quality constraints written as data.
+
+@prefix dg: <https://github.com/Yasindu01/dataguard/ontology#> .
+@prefix schema: <https://schema.org/> .
+@prefix dqv: <http://www.w3.org/ns/dqv#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://github.com/Yasindu01/dataguard/ontology> a owl:Ontology ;
+    rdfs:label "DataGuard ontology"@en ;
+    rdfs:comment "Extends schema.org and DQV with the constraints needed to check e-commerce data."@en ;
+    owl:versionInfo "0.6.0" ;
+    owl:imports <https://github.com/Yasindu01/dataguard/ontology/schema-subset> ,
+                <https://github.com/Yasindu01/dataguard/ontology/dqv-subset> .
+
+# =====================================================================
+# 1. Domain: new properties
+# =====================================================================
+
+dg:deliveredDate a owl:DatatypeProperty ;
+    rdfs:label "delivered date"@en ;
+    rdfs:comment "The date and time the parcel really arrived. Gap: schema.org only has the expected arrival window."@en ;
+    rdfs:domain schema:ParcelDelivery ;
+    rdfs:range xsd:dateTime .
+
+dg:unitPrice a owl:DatatypeProperty ;
+    rdfs:label "unit price"@en ;
+    rdfs:comment "The price of one unit on this order line. Gap: schema.org keeps the price on Offer, not on OrderItem."@en ;
+    rdfs:domain schema:OrderItem ;
+    rdfs:range xsd:decimal .
+
+dg:freightValue a owl:DatatypeProperty ;
+    rdfs:label "freight value"@en ;
+    rdfs:comment "The shipping cost of this order line. Gap: schema.org has no shipping cost on OrderItem."@en ;
+    rdfs:domain schema:OrderItem ;
+    rdfs:range xsd:decimal .
+
+dg:isReturn a owl:DatatypeProperty ;
+    rdfs:label "is return"@en ;
+    rdfs:comment "True when the order line records goods sent back. Gap: schema.org can mark a whole order as returned, but not one line."@en ;
+    rdfs:domain schema:OrderItem ;
+    rdfs:range xsd:boolean .
+
+# schema.org uses priceCurrency on Offer. Here it describes dg:unitPrice, so we use it on OrderItem.
+schema:priceCurrency schema:domainIncludes schema:OrderItem .
+
+# =====================================================================
+# 2. Domain: new classes
+# =====================================================================
+
+dg:ReturnItem a owl:Class ;
+    rdfs:label "return item"@en ;
+    rdfs:comment "An order item that is a return. Gap: schema.org has no class for it. The definition lets the reasoner find returns, which may have a negative quantity."@en ;
+    rdfs:subClassOf schema:OrderItem ;
+    owl:equivalentClass [
+        a owl:Class ;
+        owl:intersectionOf (
+            schema:OrderItem
+            [ a owl:Restriction ; owl:onProperty dg:isReturn ; owl:hasValue true ]
+        )
+    ] .
+
+dg:CancelledOrder a owl:Class ;
+    rdfs:label "cancelled order"@en ;
+    rdfs:comment "An order that was cancelled. Gap: schema.org has only a status value for this, not a class that constraints can refer to."@en ;
+    rdfs:subClassOf schema:Order ;
+    # A status column with one of these values gives the order this class (value class).
+    skos:altLabel "cancelled"@en, "canceled"@en .
+
+dg:DeliveryDelay a owl:Class ;
+    rdfs:label "delivery delay"@en ;
+    rdfs:comment "A delivery whose deliveredDate is after expectedArrivalUntil. Gap: schema.org has no term for late deliveries. OWL cannot compare two dates, so this class is filled by the SPARQL rule rules/delivery_delay.rq and not by the OWL reasoner."@en ;
+    rdfs:subClassOf schema:ParcelDelivery .
+
+# One individual cannot belong to two of these classes. schema.org does not say this.
+# Without it the reasoner could never find a contradiction between them.
+[] a owl:AllDisjointClasses ;
+    owl:members (
+        schema:Order schema:OrderItem schema:Product schema:Person
+        schema:Organization schema:ParcelDelivery schema:PaymentMethod schema:OrderStatus
+    ) .
+
+# =====================================================================
+# 2b. Facts used to match the columns of a file to the ontology
+# =====================================================================
+
+# One value per entity. schema.org does not say this, but DataGuard expects it, and the
+# column matching uses it: such a property can be chosen for only one column of a file.
+schema:orderNumber a owl:FunctionalProperty .
+schema:orderDate a owl:FunctionalProperty .
+schema:orderQuantity a owl:FunctionalProperty .
+schema:expectedArrivalUntil a owl:FunctionalProperty .
+schema:priceCurrency a owl:FunctionalProperty .
+dg:deliveredDate a owl:FunctionalProperty .
+dg:unitPrice a owl:FunctionalProperty .
+dg:freightValue a owl:FunctionalProperty .
+dg:isReturn a owl:FunctionalProperty .
+
+# Things that are identified by a value: two rows with the same customer identifier are
+# the same customer. An order has no key here on purpose: two orders with the same number
+# must stay two orders, so that constraint C8 can find the duplicate.
+schema:Person owl:hasKey ( schema:identifier ) .
+schema:Organization owl:hasKey ( schema:identifier ) .
+schema:Product owl:hasKey ( schema:identifier ) .
+schema:OrderStatus owl:hasKey ( schema:name ) .
+schema:PaymentMethod owl:hasKey ( schema:name ) .
+
+# Some files hold orders and their lines together: one row per line, with the order number
+# repeated. This fact tells the matching that the repeated number is one order, not a duplicate.
+dg:groupedBy a owl:AnnotationProperty ;
+    rdfs:label "grouped by"@en ;
+    rdfs:comment "Several individuals of this class can belong to one thing with this number. Gap: schema.org relates an order to its items, but does not say that rows about items repeat the order number."@en .
+
+schema:OrderItem dg:groupedBy schema:orderNumber .
+
+# Other names that are often used for these terms in column headers.
+skos:altLabel a owl:AnnotationProperty ;
+    rdfs:label "alternative label"@en ;
+    rdfs:comment "Another name of a term (W3C SKOS). Used to match column names to the ontology."@en .
+
+schema:orderNumber skos:altLabel "order id"@en, "order no"@en .
+schema:orderDate skos:altLabel "purchase date"@en, "order timestamp"@en, "ordered at"@en .
+schema:customer skos:altLabel "client"@en, "buyer"@en .
+schema:orderStatus skos:altLabel "status"@en, "order state"@en .
+schema:paymentMethod skos:altLabel "payment"@en, "payment type"@en .
+schema:orderDelivery skos:altLabel "delivery"@en, "shipment"@en, "dlv"@en .
+schema:orderQuantity skos:altLabel "quantity"@en, "qty"@en, "units"@en .
+schema:expectedArrivalUntil skos:altLabel "expected delivery"@en, "estimated delivery date"@en, "eta"@en .
+schema:priceCurrency skos:altLabel "currency"@en, "currency code"@en .
+schema:identifier skos:altLabel "id"@en, "code"@en, "number"@en .
+schema:name skos:altLabel "label"@en, "type"@en .
+schema:orderedItem skos:altLabel "item"@en, "line"@en .
+dg:deliveredDate skos:altLabel "delivery date"@en, "delivered at"@en, "dlv date"@en .
+dg:unitPrice skos:altLabel "price"@en, "item price"@en .
+dg:freightValue skos:altLabel "freight"@en, "shipping cost"@en, "shipping fee"@en .
+dg:isReturn skos:altLabel "returned"@en, "return flag"@en .
+
+# =====================================================================
+# 3. Origin of the data
+# =====================================================================
+
+dg:sourceFile a owl:DatatypeProperty ;
+    rdfs:label "source file"@en ;
+    rdfs:comment "The name of the CSV file that the individual was created from. For an individual found in several rows, the first one. Gap: schema.org describes the shop, not the files about it."@en ;
+    rdfs:range xsd:string .
+
+dg:sourceRow a owl:DatatypeProperty ;
+    rdfs:label "source row"@en ;
+    rdfs:comment "The number of the data row that the individual was created from. Row 1 is the first row after the header."@en ;
+    rdfs:range xsd:integer .
+
+# =====================================================================
+# 4. Quality dimensions
+# =====================================================================
+
+dg:Completeness a dqv:Dimension, owl:NamedIndividual ;
+    rdfs:label "Completeness"@en ;
+    rdfs:comment "All expected values are present (ISO/IEC 25012). DQV defines what a dimension is, but lists no dimensions."@en .
+
+dg:Accuracy a dqv:Dimension, owl:NamedIndividual ;
+    rdfs:label "Accuracy"@en ;
+    rdfs:comment "Values have a correct form and a possible value (ISO/IEC 25012)."@en .
+
+dg:Consistency a dqv:Dimension, owl:NamedIndividual ;
+    rdfs:label "Consistency"@en ;
+    rdfs:comment "Values do not contradict each other (ISO/IEC 25012)."@en .
+
+dg:Uniqueness a dqv:Dimension, owl:NamedIndividual ;
+    rdfs:label "Uniqueness"@en ;
+    rdfs:comment "Each real entity appears only once. This is a common data quality dimension, but it is not one of the fifteen characteristics of ISO/IEC 25012."@en .
+
+dg:Currentness a dqv:Dimension, owl:NamedIndividual ;
+    rdfs:label "Currentness"@en ;
+    rdfs:comment "Data and events are on time for their use (ISO/IEC 25012)."@en .
+
+# =====================================================================
+# 5. Constraint model
+# =====================================================================
+
+dg:QualityConstraint a owl:Class ;
+    rdfs:label "quality constraint"@en ;
+    rdfs:comment "A rule that the data must follow, written as data. Gap: DQV can describe a metric, but not which class and property it checks."@en ;
+    rdfs:subClassOf dqv:Metric .
+
+dg:ConstraintType a owl:Class ;
+    rdfs:label "constraint type"@en ;
+    rdfs:comment "The kind of check that a constraint makes. Each type is compiled into SHACL in its own way."@en .
+
+dg:Severity a owl:Class ;
+    rdfs:label "severity"@en ;
+    rdfs:comment "How serious it is when a constraint is broken."@en .
+
+# These four properties point to classes and properties, not to individuals. They are
+# annotation properties, so the reasoner ignores them and the ontology stays in OWL DL.
+
+dg:onClass a owl:AnnotationProperty ;
+    rdfs:label "on class"@en ;
+    rdfs:comment "The class whose individuals are checked."@en .
+
+dg:onProperty a owl:AnnotationProperty ;
+    rdfs:label "on property"@en ;
+    rdfs:comment "The property whose values are checked."@en .
+
+dg:exceptClass a owl:AnnotationProperty ;
+    rdfs:label "except class"@en ;
+    rdfs:comment "Individuals of this class are not checked. Needed for rules such as 'unless the item is a return'."@en .
+
+dg:comparedWith a owl:AnnotationProperty ;
+    rdfs:label "compared with"@en ;
+    rdfs:comment "The second property of a comparison. It may belong to another class that is linked to onClass."@en .
+
+dg:constraintType a owl:ObjectProperty ;
+    rdfs:label "has constraint type"@en ;
+    rdfs:comment "The kind of check. A constraint with both MinCount and MaxCount uses its value for both, which means 'exactly'."@en ;
+    rdfs:domain dg:QualityConstraint ;
+    rdfs:range dg:ConstraintType .
+
+dg:value a owl:DatatypeProperty ;
+    rdfs:label "constraint value"@en ;
+    rdfs:comment "The limit, the pattern or the datatype IRI used by the check. dqv:value is not used because it is the result of a measurement."@en ;
+    rdfs:domain dg:QualityConstraint .
+
+dg:perValue a owl:DatatypeProperty ;
+    rdfs:label "per value"@en ;
+    rdfs:comment "When true, the count is made for each value: how many individuals share it. Needed to express uniqueness with MaxCount."@en ;
+    rdfs:domain dg:QualityConstraint ;
+    rdfs:range xsd:boolean .
+
+dg:severity a owl:ObjectProperty ;
+    rdfs:label "has severity"@en ;
+    rdfs:comment "How serious it is when the constraint is broken."@en ;
+    rdfs:domain dg:QualityConstraint ;
+    rdfs:range dg:Severity .
+
+dg:measuresDimension a owl:ObjectProperty ;
+    rdfs:label "measures dimension"@en ;
+    rdfs:comment "The quality dimension affected by the constraint. It is a special case of dqv:inDimension."@en ;
+    rdfs:subPropertyOf dqv:inDimension ;
+    rdfs:domain dg:QualityConstraint ;
+    rdfs:range dqv:Dimension .
+
+dg:fromConstraint a owl:AnnotationProperty ;
+    rdfs:label "from constraint"@en ;
+    rdfs:comment "Links a generated SHACL shape to the constraint it was compiled from. Every reported issue can then be traced to its rule and its quality dimension."@en .
+
+# --- Constraint types ---
+
+dg:MinCount a dg:ConstraintType, owl:NamedIndividual ;
+    rdfs:label "minimum count"@en ;
+    rdfs:comment "The property has at least this number of values."@en .
+
+dg:MaxCount a dg:ConstraintType, owl:NamedIndividual ;
+    rdfs:label "maximum count"@en ;
+    rdfs:comment "The property has at most this number of values."@en .
+
+dg:Datatype a dg:ConstraintType, owl:NamedIndividual ;
+    rdfs:label "datatype"@en ;
+    rdfs:comment "Every value is a valid literal of this datatype."@en .
+
+dg:MinExclusive a dg:ConstraintType, owl:NamedIndividual ;
+    rdfs:label "minimum, exclusive"@en ;
+    rdfs:comment "Every value is greater than this limit."@en .
+
+dg:MinInclusive a dg:ConstraintType, owl:NamedIndividual ;
+    rdfs:label "minimum, inclusive"@en ;
+    rdfs:comment "Every value is greater than or equal to this limit."@en .
+
+dg:Pattern a dg:ConstraintType, owl:NamedIndividual ;
+    rdfs:label "pattern"@en ;
+    rdfs:comment "Every value matches this regular expression."@en .
+
+dg:NotBefore a dg:ConstraintType, owl:NamedIndividual ;
+    rdfs:label "not before"@en ;
+    rdfs:comment "The date in onProperty is not earlier than the date in comparedWith."@en .
+
+dg:FlagInstances a dg:ConstraintType, owl:NamedIndividual ;
+    rdfs:label "flag instances"@en ;
+    rdfs:comment "Every individual of onClass is reported. Used for classes that describe a problem and are filled by reasoning, such as DeliveryDelay."@en .
+
+# --- Severities ---
+
+dg:Violation a dg:Severity, owl:NamedIndividual ;
+    rdfs:label "Violation"@en ;
+    rdfs:comment "The data is wrong. Compiled to sh:Violation."@en ;
+    rdfs:seeAlso sh:Violation .
+
+dg:Warning a dg:Severity, owl:NamedIndividual ;
+    rdfs:label "Warning"@en ;
+    rdfs:comment "The data is suspicious or needs attention. Compiled to sh:Warning."@en ;
+    rdfs:seeAlso sh:Warning .
+
+# =====================================================================
+# 6. The constraints
+# =====================================================================
+
+dg:C1 a dg:QualityConstraint, owl:NamedIndividual ;
+    rdfs:label "C1: one order date"@en ;
+    rdfs:comment "An order has exactly one orderDate."@en ;
+    dg:onClass schema:Order ;
+    dg:onProperty schema:orderDate ;
+    dg:constraintType dg:MinCount, dg:MaxCount ;
+    dg:value 1 ;
+    dg:severity dg:Violation ;
+    dg:measuresDimension dg:Completeness .
+
+dg:C2 a dg:QualityConstraint, owl:NamedIndividual ;
+    rdfs:label "C2: one customer"@en ;
+    rdfs:comment "An order has exactly one customer."@en ;
+    dg:onClass schema:Order ;
+    dg:onProperty schema:customer ;
+    dg:constraintType dg:MinCount, dg:MaxCount ;
+    dg:value 1 ;
+    dg:severity dg:Violation ;
+    dg:measuresDimension dg:Completeness .
+
+dg:C3 a dg:QualityConstraint, owl:NamedIndividual ;
+    rdfs:label "C3: at least one item"@en ;
+    rdfs:comment "An order has at least one orderedItem."@en ;
+    dg:onClass schema:Order ;
+    dg:onProperty schema:orderedItem ;
+    dg:constraintType dg:MinCount ;
+    dg:value 1 ;
+    dg:severity dg:Violation ;
+    dg:measuresDimension dg:Completeness .
+
+dg:C4 a dg:QualityConstraint, owl:NamedIndividual ;
+    rdfs:label "C4: valid order date"@en ;
+    rdfs:comment "The orderDate is a valid dateTime."@en ;
+    dg:onClass schema:Order ;
+    dg:onProperty schema:orderDate ;
+    dg:constraintType dg:Datatype ;
+    dg:value "http://www.w3.org/2001/XMLSchema#dateTime"^^xsd:anyURI ;
+    dg:severity dg:Violation ;
+    dg:measuresDimension dg:Accuracy .
+
+dg:C5 a dg:QualityConstraint, owl:NamedIndividual ;
+    rdfs:label "C5: positive unit price"@en ;
+    rdfs:comment "The unitPrice is greater than 0."@en ;
+    dg:onClass schema:OrderItem ;
+    dg:onProperty dg:unitPrice ;
+    dg:constraintType dg:MinExclusive ;
+    dg:value 0 ;
+    dg:severity dg:Violation ;
+    dg:measuresDimension dg:Accuracy .
+
+dg:C6 a dg:QualityConstraint, owl:NamedIndividual ;
+    rdfs:label "C6: quantity of at least one"@en ;
+    rdfs:comment "The orderQuantity is 1 or more, unless the item is a ReturnItem."@en ;
+    dg:onClass schema:OrderItem ;
+    dg:exceptClass dg:ReturnItem ;
+    dg:onProperty schema:orderQuantity ;
+    dg:constraintType dg:MinInclusive ;
+    dg:value 1 ;
+    dg:severity dg:Violation ;
+    dg:measuresDimension dg:Accuracy .
+
+dg:C7 a dg:QualityConstraint, owl:NamedIndividual ;
+    rdfs:label "C7: delivered after ordered"@en ;
+    rdfs:comment "The deliveredDate is not before the orderDate of the order that the delivery belongs to."@en ;
+    dg:onClass schema:ParcelDelivery ;
+    dg:onProperty dg:deliveredDate ;
+    dg:comparedWith schema:orderDate ;
+    dg:constraintType dg:NotBefore ;
+    dg:severity dg:Violation ;
+    dg:measuresDimension dg:Consistency .
+
+dg:C8 a dg:QualityConstraint, owl:NamedIndividual ;
+    rdfs:label "C8: unique order number"@en ;
+    rdfs:comment "Each orderNumber is used by at most one order."@en ;
+    dg:onClass schema:Order ;
+    dg:onProperty schema:orderNumber ;
+    dg:constraintType dg:MaxCount ;
+    dg:perValue true ;
+    dg:value 1 ;
+    dg:severity dg:Violation ;
+    dg:measuresDimension dg:Uniqueness .
+
+dg:C9 a dg:QualityConstraint, owl:NamedIndividual ;
+    rdfs:label "C9: currency code"@en ;
+    rdfs:comment "The priceCurrency has the form of an ISO 4217 code: three capital letters."@en ;
+    dg:onClass schema:OrderItem ;
+    dg:onProperty schema:priceCurrency ;
+    dg:constraintType dg:Pattern ;
+    dg:value "^[A-Z]{3}$" ;
+    dg:severity dg:Warning ;
+    dg:measuresDimension dg:Accuracy .
+
+dg:C10 a dg:QualityConstraint, owl:NamedIndividual ;
+    rdfs:label "C10: delivery on time"@en ;
+    rdfs:comment "A delivery that arrives after expectedArrivalUntil is reported. Such deliveries belong to DeliveryDelay."@en ;
+    dg:onClass dg:DeliveryDelay ;
+    dg:onProperty dg:deliveredDate ;
+    dg:comparedWith schema:expectedArrivalUntil ;
+    dg:constraintType dg:FlagInstances ;
+    dg:severity dg:Warning ;
+    dg:measuresDimension dg:Currentness .
+
+dg:C11 a dg:QualityConstraint, owl:NamedIndividual ;
+    rdfs:label "C11: valid delivered date"@en ;
+    rdfs:comment "The deliveredDate is a valid dateTime."@en ;
+    dg:onClass schema:ParcelDelivery ;
+    dg:onProperty dg:deliveredDate ;
+    dg:constraintType dg:Datatype ;
+    dg:value "http://www.w3.org/2001/XMLSchema#dateTime"^^xsd:anyURI ;
+    dg:severity dg:Violation ;
+    dg:measuresDimension dg:Accuracy .
+
+dg:C12 a dg:QualityConstraint, owl:NamedIndividual ;
+    rdfs:label "C12: valid expected arrival date"@en ;
+    rdfs:comment "The expectedArrivalUntil is a valid dateTime."@en ;
+    dg:onClass schema:ParcelDelivery ;
+    dg:onProperty schema:expectedArrivalUntil ;
+    dg:constraintType dg:Datatype ;
+    dg:value "http://www.w3.org/2001/XMLSchema#dateTime"^^xsd:anyURI ;
+    dg:severity dg:Violation ;
+    dg:measuresDimension dg:Accuracy .
+
+# =====================================================================
+# 7. Fitness-for-use profiles
+# =====================================================================
+
+dg:FitnessProfile a owl:Class ;
+    rdfs:label "fitness profile"@en ;
+    rdfs:comment "A purpose for which a dataset may be used, with the constraints that matter for it. Gap: DQV has no term for 'fit for this purpose'."@en .
+
+dg:requiresConstraint a owl:ObjectProperty ;
+    rdfs:label "requires constraint"@en ;
+    rdfs:comment "A constraint that the data must respect to be fit for this purpose."@en ;
+    rdfs:domain dg:FitnessProfile ;
+    rdfs:range dg:QualityConstraint .
+
+dg:DeliveryPerformanceAnalysis a dg:FitnessProfile, owl:NamedIndividual ;
+    rdfs:label "delivery performance analysis"@en ;
+    rdfs:comment "Studying how fast and how reliably orders are delivered."@en ;
+    dg:requiresConstraint dg:C1, dg:C4, dg:C7, dg:C10, dg:C11, dg:C12 .
+
+dg:RevenueReporting a dg:FitnessProfile, owl:NamedIndividual ;
+    rdfs:label "revenue reporting"@en ;
+    rdfs:comment "Computing sales figures from orders and order items."@en ;
+    dg:requiresConstraint dg:C1, dg:C3, dg:C5, dg:C6, dg:C8, dg:C9 .

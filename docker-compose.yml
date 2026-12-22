@@ -1,0 +1,42 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATAGUARD_ONTOLOGY_DIR: /app/ontology
+      DATAGUARD_DB_PATH: /app/data/dataguard.db
+      DATAGUARD_DATA_DIR: /app/data/datasets
+      DATAGUARD_VERSIONS_DIR: /app/data/ontology_versions
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - dataguard-data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  ui:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.ui
+    environment:
+      DATAGUARD_API_URL: http://api:8000
+    ports:
+      - "127.0.0.1:8501:8501"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://localhost:8501/_stcore/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  dataguard-data:

@@ -1,0 +1,43 @@
+@startuml validate_sequence
+title POST /datasets/{id}/validate
+
+actor Analyst
+participant "datasets router" as API
+participant DatasetService as Datasets
+participant ValidationService as Validation
+participant lifting as Lifting
+participant inference as Inference
+participant pySHACL as SHACL
+
+== Start of the application ==
+Validation -> Validation : compile the ontology into shapes
+
+== Request ==
+Analyst -> API : POST /datasets/{id}/validate
+API -> Datasets : get_mapping(id)
+alt no dataset or no mapping
+  Datasets --> API : error
+  API --> Analyst : 404
+else mapping found
+  Datasets --> API : newest mapping
+  API -> Datasets : load_tables(id)
+  Datasets --> API : tables
+  API -> Validation : validate(tables, mapping)
+  Validation -> Validation : check the mapping
+  Validation -> Lifting : lift(tables, mapping)
+  Lifting --> Validation : graph, unresolved links
+  Validation -> Inference : infer(graph, ontology)
+  note right of Inference
+    OWL-RL finds returns.
+    A SPARQL rule finds late deliveries.
+  end note
+  Inference --> Validation : graph with new classes
+  Validation -> SHACL : validate(graph + ontology, shapes)
+  SHACL --> Validation : report
+  loop for each result
+    Validation -> Validation : shape, constraint, dimension, source row
+  end
+  Validation --> API : violations, unresolved links
+  API --> Analyst : 200 with JSON
+end
+@enduml

@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - uses: actions/setup-java@v5  # needed by the HermiT reasoner
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: pip install -e ".[api,ui,dev]"
+      - run: ruff check
+      - run: bandit -r src
+      - run: pytest --cov=src/dataguard --cov-report=term
+
+  performance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e ".[api,ui,dev]"
+      - name: Assess 10,000 orders within 60 seconds
+        run: pytest -m slow -s
+
+  diagrams:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Render every diagram, and fail on a syntax error
+        run: |
+          mkdir diagrams
+          docker run --rm --user "$(id -u)" \
+            -v "$PWD/docs/uml:/uml:ro" -v "$PWD/diagrams:/out" \
+            plantuml/plantuml -failfast2 -tsvg -o /out "/uml/*.puml"
+          ls diagrams
+          test "$(ls diagrams/*.svg | wc -l)" -eq "$(ls docs/uml/*.puml | wc -l)"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: diagrams
+          path: diagrams
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build both images
+        run: docker compose build
+      - name: Check the ontology with HermiT inside the API image
+        run: docker compose run --rm --no-deps api python -m dataguard.services.reasoner
+      - name: Create a .env with random secrets (the API refuses to start without one)
+        run: |
+          echo "DATAGUARD_ADMIN_USERNAME=admin" > .env
+          for name in JWT_SECRET ADMIN_PASSWORD DEMO_CURATOR_PASSWORD DEMO_ANALYST_PASSWORD DEMO_VIEWER_PASSWORD; do
+            echo "DATAGUARD_$name=$(openssl rand -hex 32)" >> .env
+          done
+      - name: Start both services and wait until they are healthy
+        run: docker compose up -d --wait
+      - name: Create the demo content, and check that a second run changes nothing
+        run: |
+          docker compose exec -T api python scripts/demo_seed.py
+          docker compose exec -T api python scripts/demo_seed.py | tee again.txt
+          test "$(grep -c 'already there' again.txt)" -eq 5
+      - if: failure()
+        run: docker compose logs

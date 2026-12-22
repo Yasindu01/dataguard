@@ -1,0 +1,45 @@
+@startuml publish_sequence
+title Approve and publish an ontology change
+
+actor "Ontology Curator" as Curator
+participant "ontology router" as API
+participant "require(change ontology)" as Security
+participant RefinementService as Refinement
+participant OntologyChange as Change
+participant VersionService as Versions
+participant OntologyVersionRepository as Repo
+participant OntologyService as Ontology
+participant "ValidationService,\nAssessmentService,\nMatchingService" as Listeners
+
+Curator -> API : POST /ontology/changes/{id}/approve
+API -> Security : check token, user, matrix
+Security --> API : user (curator)
+API -> Refinement : approve(id, user)
+Refinement -> Change : approve(user, now)
+note right of Change : Verified --> Approved\n(anything else is refused)
+Refinement --> API : change (approved)
+
+Curator -> API : POST /ontology/changes/{id}/publish
+API -> Security : check token, user, matrix
+API -> Refinement : publish(id, user)
+Refinement -> Change : state.move_to(Published)?
+note right of Change : only an approved change may continue
+Refinement -> Versions : problems_with_addition(turtle)
+Versions -> Versions : compile shapes, HermiT,\ncompetency questions
+alt a check fails
+  Versions --> Refinement : problems
+  Refinement -> Change : reject(problems)
+else every check passes
+  Refinement -> Versions : publish_addition(turtle, user, message)
+  Versions -> Versions : active extension + addition,\nnext owl:versionInfo
+  Versions -> Repo : add(turtle, version info, author, parent)
+  Repo -> Repo : write vN.ttl, insert row
+  Versions -> Repo : activate(N, user)
+  Versions -> Ontology : activate(extension)
+  Ontology -> Listeners : notify (Observer)
+  Listeners -> Listeners : recompile SHACL shapes,\nread constraints and terms again
+  Refinement -> Change : move_to(Published), published_version = N
+end
+Refinement --> API : change
+API --> Curator : 200 + change
+@enduml

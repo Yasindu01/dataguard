@@ -1,0 +1,13 @@
+# A delivery that arrived after the latest expected date is a DeliveryDelay.
+# OWL cannot compare two dates, so this is a SPARQL rule.
+# The conversion to dateTime fails for text that is not a date, so such values are left out.
+PREFIX dg: <https://github.com/Yasindu01/dataguard/ontology#>
+PREFIX schema: <https://schema.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+CONSTRUCT { ?delivery a dg:DeliveryDelay }
+WHERE {
+    ?delivery dg:deliveredDate ?delivered ;
+              schema:expectedArrivalUntil ?expected .
+    FILTER (xsd:dateTime(?delivered) > xsd:dateTime(?expected))
+}

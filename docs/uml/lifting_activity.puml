@@ -1,0 +1,47 @@
+@startuml lifting_activity
+title Lifting rules
+
+start
+while (another row?) is (yes)
+  if (all cells empty?) then (yes)
+    :skip the blank line,
+    but count its number;
+  else (no)
+    while (another entity in the mapping?) is (yes)
+      if (entity has a key column?) then (yes)
+        if (key is empty?) then (yes)
+          :create no entity;
+        else (no)
+          :IRI from the class and the key
+          (same key, same node);
+        endif
+      else (no)
+        :IRI from the file and the row number
+        (every row is a new node);
+      endif
+    endwhile (no)
+    :add class, source file and source row
+    to every created entity;
+    while (another mapped column?) is (yes)
+      if (cell is empty?) then (yes)
+        :add no triple;
+      elseif (value fits the type?) then (yes)
+        :add a typed literal;
+      elseif (has the form of a date, but is impossible?) then (yes)
+        :keep the text with type dateTime;
+      else (no)
+        :keep the text as a plain string;
+      endif
+    endwhile (no)
+    :link the entities of the row;
+  endif
+endwhile (no)
+while (another foreign key value?) is (yes)
+  if (found in the other file?) then (yes)
+    :link to every matching entity;
+  else (no)
+    :return it as an unresolved link;
+  endif
+endwhile (no)
+stop
+@enduml

@@ -1,0 +1,11 @@
+.git
+.venv
+.env
+.cache
+.*_cache
+**/__pycache__
+**/*.egg-info
+data
+docs
+tests/*
+!tests/fixtures

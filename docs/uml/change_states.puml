@@ -1,0 +1,27 @@
+@startuml change_states
+title Life cycle of an ontology change (State pattern)
+
+[*] --> Proposed : request saved
+Proposed --> Verifying : loop starts
+Verifying --> Verified : every check passed
+Verifying --> Rejected : still failing after\nthe last round
+Verified --> Approved : curator approves
+Verified --> Rejected : curator rejects
+Approved --> Published : checks pass again,\nnew version active
+Approved --> Rejected : checks fail on the\nactive ontology
+Published --> [*]
+Rejected --> [*]
+
+state Verifying : up to 3 rounds of\nproposal and repair
+state Approved : approved_by and approved_at\nare recorded
+state Published : published_version is set
+state Rejected : every reason is kept
+
+note right of Verified
+  Verified --> Published is refused:
+  nothing is published without a
+  curator's approval.
+  Any other illegal step raises
+  IllegalChangeTransitionError.
+end note
+@enduml

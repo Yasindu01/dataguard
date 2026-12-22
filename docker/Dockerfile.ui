@@ -1,0 +1,12 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+COPY pyproject.toml README.md LICENSE ./
+COPY src ./src
+RUN pip install --no-cache-dir ".[ui]"
+
+RUN useradd --create-home dataguard
+USER dataguard
+
+EXPOSE 8501
+CMD ["streamlit", "run", "src/dataguard/ui/app.py", "--server.address=0.0.0.0", "--server.port=8501", "--browser.gatherUsageStats=false"]

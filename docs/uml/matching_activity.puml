@@ -1,0 +1,66 @@
+@startuml matching_activity
+title Proposing a mapping (the LLM proposes, the ontology decides)
+
+|Neural part|
+start
+:read every column: name and values;
+:score every concept by embedding similarity
+(column name against labels and alternative labels);
+while (another file?) is (yes)
+  :build one prompt: column names, ontology labels,
+  at most 5 masked values per column;
+  if (LLM answers with valid JSON?) then (yes)
+    :keep only answers about the
+    columns and terms that were shown;
+    :combine the two scores with the weights;
+  else (no)
+    :use the embedding score only
+    and note why;
+  endif
+endwhile (no)
+
+|Symbolic part|
+:find key columns (almost unique values)
+and columns whose values are in a key of another file;
+:direction of each link: the column whose values
+repeat points to the column where they are unique,
+both unique: one-to-one, direction open;
+:no link may point to a column
+that itself points to another file;
+while (another file?) is (yes)
+  while (another entity class as main class?) is (yes)
+    :keep candidates whose values convert
+    to the range of the property;
+    :keep candidates of the main class
+    or of a class linked to it in the ontology;
+    :Hungarian algorithm: best total score,
+    a functional property for one column only;
+    :check the structural rules again;
+  endwhile (no)
+  :keep the main class with the best valid total,
+  preferring classes related in the ontology
+  to the classes of the linked files;
+  :class confidence = 1 - second-best total / best total;
+endwhile (no)
+:add links between files where the ontology
+relates the two main classes:
+a one-to-one link starts at the domain of the relation;
+:group the rows by order number when the file
+has one row per order line (dg:groupedBy);
+:build the mapping and the reasons of every column;
+:link confidence = share of values found
+x the weaker class confidence of its two files;
+:mark both columns of a one-to-one link,
+and every uncertain link, "needs review" with the reason;
+:check the mapping against the files and the ontology;
+:save it as a PROPOSED version;
+
+|Analyst|
+if (needs review?) then (yes)
+  :correct the columns marked "needs review";
+endif
+:confirm with PUT /datasets/{id}/mapping;
+:saved as a CONFIRMED version,
+the only kind used on the data;
+stop
+@enduml

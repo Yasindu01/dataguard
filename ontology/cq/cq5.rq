@@ -1,0 +1,7 @@
+# CQ5: Which constraints measure the Consistency dimension?
+PREFIX dg: <https://github.com/Yasindu01/dataguard/ontology#>
+
+SELECT DISTINCT ?constraint WHERE {
+    ?constraint a dg:QualityConstraint ;
+                dg:measuresDimension dg:Consistency .
+}

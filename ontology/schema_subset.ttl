@@ -1,0 +1,140 @@
+# The schema.org terms that DataGuard reuses, with their original IRIs.
+# Source: https://schema.org (its e-commerce part comes from the GoodRelations ontology).
+#
+# schema.org describes where a property is used with schema:domainIncludes and
+# schema:rangeIncludes. These are hints, not OWL axioms, so a reasoner draws no
+# conclusion from them. We keep them, limited to the classes of this subset, instead
+# of adding rdfs:domain/rdfs:range, which would change the meaning of schema.org.
+# schema:Text, schema:Number and schema:DateTime are written as their XSD equivalents.
+
+@prefix schema: <https://schema.org/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://github.com/Yasindu01/dataguard/ontology/schema-subset> a owl:Ontology ;
+    rdfs:label "schema.org subset used by DataGuard"@en ;
+    rdfs:comment "Declares only the schema.org terms that DataGuard needs."@en ;
+    rdfs:seeAlso <https://schema.org/> .
+
+schema:domainIncludes a owl:AnnotationProperty ;
+    rdfs:label "domainIncludes"@en ;
+    rdfs:comment "A class that is commonly used as the subject of the property."@en .
+
+schema:rangeIncludes a owl:AnnotationProperty ;
+    rdfs:label "rangeIncludes"@en ;
+    rdfs:comment "A class or datatype that is commonly used as the value of the property."@en .
+
+# --- Classes ---
+
+schema:Order a owl:Class ;
+    rdfs:label "Order"@en ;
+    rdfs:comment "A confirmation of a transaction, which can contain several order items."@en .
+
+schema:OrderItem a owl:Class ;
+    rdfs:label "OrderItem"@en ;
+    rdfs:comment "One line of an order, with its quantity and shipping details."@en .
+
+schema:Product a owl:Class ;
+    rdfs:label "Product"@en ;
+    rdfs:comment "Any offered product or service."@en .
+
+schema:Person a owl:Class ;
+    rdfs:label "Person"@en ;
+    rdfs:comment "A person, for example a private customer."@en .
+
+schema:Organization a owl:Class ;
+    rdfs:label "Organization"@en ;
+    rdfs:comment "An organization such as a company, for example a business customer or a seller."@en .
+
+schema:ParcelDelivery a owl:Class ;
+    rdfs:label "ParcelDelivery"@en ;
+    rdfs:comment "The delivery of a parcel by a postal or commercial service."@en .
+
+schema:PaymentMethod a owl:Class ;
+    rdfs:label "PaymentMethod"@en ;
+    rdfs:comment "A standard way of transferring the money for a purchase."@en .
+
+schema:OrderStatus a owl:Class ;
+    rdfs:label "OrderStatus"@en ;
+    rdfs:comment "The possible status values of an order."@en .
+
+# --- Properties of an order ---
+
+schema:orderNumber a owl:DatatypeProperty ;
+    rdfs:subPropertyOf schema:identifier ;
+    rdfs:label "orderNumber"@en ;
+    rdfs:comment "The identifier of the order."@en ;
+    schema:domainIncludes schema:Order ;
+    schema:rangeIncludes xsd:string .
+
+schema:orderDate a owl:DatatypeProperty ;
+    rdfs:label "orderDate"@en ;
+    rdfs:comment "The date the order was placed."@en ;
+    schema:domainIncludes schema:Order ;
+    schema:rangeIncludes xsd:dateTime .
+
+schema:customer a owl:ObjectProperty ;
+    rdfs:label "customer"@en ;
+    rdfs:comment "The party that places the order."@en ;
+    schema:domainIncludes schema:Order ;
+    schema:rangeIncludes schema:Person, schema:Organization .
+
+schema:seller a owl:ObjectProperty ;
+    rdfs:label "seller"@en ;
+    rdfs:comment "The party that sells the goods or services."@en ;
+    schema:domainIncludes schema:Order ;
+    schema:rangeIncludes schema:Person, schema:Organization .
+
+schema:orderedItem a owl:ObjectProperty ;
+    rdfs:label "orderedItem"@en ;
+    rdfs:comment "The item ordered: an order has order items, an order item has a product."@en ;
+    schema:domainIncludes schema:Order, schema:OrderItem ;
+    schema:rangeIncludes schema:OrderItem, schema:Product .
+
+schema:orderDelivery a owl:ObjectProperty ;
+    rdfs:label "orderDelivery"@en ;
+    rdfs:comment "The delivery of the parcel related to this order or order item."@en ;
+    schema:domainIncludes schema:Order, schema:OrderItem ;
+    schema:rangeIncludes schema:ParcelDelivery .
+
+schema:paymentMethod a owl:ObjectProperty ;
+    rdfs:label "paymentMethod"@en ;
+    rdfs:comment "The method of payment used for the order."@en ;
+    schema:domainIncludes schema:Order ;
+    schema:rangeIncludes schema:PaymentMethod .
+
+schema:orderStatus a owl:ObjectProperty ;
+    rdfs:label "orderStatus"@en ;
+    rdfs:comment "The current status of the order."@en ;
+    schema:domainIncludes schema:Order ;
+    schema:rangeIncludes schema:OrderStatus .
+
+# --- Other properties ---
+
+schema:orderQuantity a owl:DatatypeProperty ;
+    rdfs:label "orderQuantity"@en ;
+    rdfs:comment "The number of units ordered."@en ;
+    schema:domainIncludes schema:OrderItem ;
+    schema:rangeIncludes xsd:decimal .
+
+schema:expectedArrivalUntil a owl:DatatypeProperty ;
+    rdfs:label "expectedArrivalUntil"@en ;
+    rdfs:comment "The latest date the parcel may arrive."@en ;
+    schema:domainIncludes schema:ParcelDelivery ;
+    schema:rangeIncludes xsd:dateTime .
+
+schema:priceCurrency a owl:DatatypeProperty ;
+    rdfs:label "priceCurrency"@en ;
+    rdfs:comment "The currency of the price as an ISO 4217 code, for example EUR."@en ;
+    schema:rangeIncludes xsd:string .
+
+schema:identifier a owl:DatatypeProperty ;
+    rdfs:label "identifier"@en ;
+    rdfs:comment "Any kind of identifier. It can be used on every class."@en ;
+    schema:rangeIncludes xsd:string .
+
+schema:name a owl:DatatypeProperty ;
+    rdfs:label "name"@en ;
+    rdfs:comment "The name of the thing. It can be used on every class."@en ;
+    schema:rangeIncludes xsd:string .

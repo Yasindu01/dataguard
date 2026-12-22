@@ -1,0 +1,171 @@
+{
+  "files": [
+    {
+      "file": "orders_clean.csv",
+      "entities": [
+        {
+          "name": "order",
+          "target_class": "schema:Order",
+          "properties": [
+            {
+              "column": "order_id",
+              "property": "schema:orderNumber",
+              "type": "string"
+            },
+            {
+              "column": "order_date",
+              "property": "schema:orderDate",
+              "type": "dateTime"
+            }
+          ],
+          "links": [
+            {
+              "property": "schema:customer",
+              "entity": "customer"
+            },
+            {
+              "property": "schema:orderDelivery",
+              "entity": "delivery"
+            },
+            {
+              "property": "schema:orderStatus",
+              "entity": "status"
+            },
+            {
+              "property": "schema:paymentMethod",
+              "entity": "payment_method"
+            }
+          ],
+          "value_classes": [
+            {
+              "column": "order_status",
+              "value": "cancelled",
+              "target_class": "dg:CancelledOrder"
+            }
+          ]
+        },
+        {
+          "name": "delivery",
+          "target_class": "schema:ParcelDelivery",
+          "properties": [
+            {
+              "column": "expected_delivery",
+              "property": "schema:expectedArrivalUntil",
+              "type": "dateTime"
+            },
+            {
+              "column": "delivered_date",
+              "property": "dg:deliveredDate",
+              "type": "dateTime"
+            }
+          ]
+        },
+        {
+          "name": "customer",
+          "target_class": "schema:Person",
+          "key_column": "customer_id",
+          "properties": [
+            {
+              "column": "customer_id",
+              "property": "schema:identifier",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "status",
+          "target_class": "schema:OrderStatus",
+          "key_column": "order_status",
+          "properties": [
+            {
+              "column": "order_status",
+              "property": "schema:name",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "payment_method",
+          "target_class": "schema:PaymentMethod",
+          "key_column": "payment_method",
+          "properties": [
+            {
+              "column": "payment_method",
+              "property": "schema:name",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "order_items_clean.csv",
+      "entities": [
+        {
+          "name": "item",
+          "target_class": "schema:OrderItem",
+          "properties": [
+            {
+              "column": "line_number",
+              "property": "schema:identifier",
+              "type": "string"
+            },
+            {
+              "column": "quantity",
+              "property": "schema:orderQuantity",
+              "type": "integer"
+            },
+            {
+              "column": "unit_price",
+              "property": "dg:unitPrice",
+              "type": "decimal"
+            },
+            {
+              "column": "freight_value",
+              "property": "dg:freightValue",
+              "type": "decimal"
+            },
+            {
+              "column": "currency",
+              "property": "schema:priceCurrency",
+              "type": "string"
+            },
+            {
+              "column": "is_return",
+              "property": "dg:isReturn",
+              "type": "boolean"
+            }
+          ],
+          "links": [
+            {
+              "property": "schema:orderedItem",
+              "entity": "product"
+            }
+          ],
+          "foreign_keys": [
+            {
+              "column": "order_id",
+              "property": "schema:orderedItem",
+              "file": "orders_clean.csv",
+              "key_column": "order_id",
+              "entity": "order",
+              "inverse": true
+            }
+          ]
+        },
+        {
+          "name": "product",
+          "target_class": "schema:Product",
+          "key_column": "product_id",
+          "properties": [
+            {
+              "column": "product_id",
+              "property": "schema:identifier",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

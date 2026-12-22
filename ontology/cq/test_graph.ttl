@@ -1,0 +1,61 @@
+# A small hand-written graph with known answers for the competency questions.
+
+@prefix ex: <http://example.org/> .
+@prefix dg: <https://github.com/Yasindu01/dataguard/ontology#> .
+@prefix schema: <https://schema.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:alice a schema:Person .
+ex:acme a schema:Organization .
+
+# A correct order with a normal item and a return.
+ex:order1 a schema:Order ;
+    schema:orderNumber "1" ;
+    schema:orderDate "2025-03-01T10:00:00"^^xsd:dateTime ;
+    schema:customer ex:alice ;
+    schema:orderedItem ex:item1, ex:item2 ;
+    schema:orderDelivery ex:delivery1 .
+
+ex:item1 a schema:OrderItem ;
+    schema:orderQuantity 2 ;
+    dg:unitPrice 19.90 ;
+    dg:isReturn false .
+
+ex:item2 a schema:OrderItem ;
+    schema:orderQuantity -1 ;
+    dg:unitPrice 19.90 ;
+    dg:isReturn true .
+
+ex:delivery1 a schema:ParcelDelivery ;
+    dg:deliveredDate "2025-03-04T12:00:00"^^xsd:dateTime .
+
+# No customer (CQ1), a zero price (CQ2), delivered before it was ordered (CQ3).
+ex:order2 a schema:Order ;
+    schema:orderNumber "2" ;
+    schema:orderDate "2025-03-10T10:00:00"^^xsd:dateTime ;
+    schema:orderedItem ex:item3 ;
+    schema:orderDelivery ex:delivery2 .
+
+ex:item3 a schema:OrderItem ;
+    schema:orderQuantity 1 ;
+    dg:unitPrice 0.00 .
+
+ex:delivery2 a schema:ParcelDelivery ;
+    dg:deliveredDate "2025-03-09T10:00:00"^^xsd:dateTime .
+
+# No customer again, but typed only with a subclass of Order (CQ1).
+ex:order3 a dg:CancelledOrder ;
+    schema:orderNumber "3" ;
+    schema:orderDate "2025-03-11T10:00:00"^^xsd:dateTime ;
+    schema:orderedItem ex:item4 .
+
+# A negative price (CQ2).
+ex:item4 a schema:OrderItem ;
+    schema:orderQuantity 1 ;
+    dg:unitPrice -5.00 .
+
+# A correct order bought by a company.
+ex:order4 a schema:Order ;
+    schema:orderNumber "4" ;
+    schema:orderDate "2025-03-12T10:00:00"^^xsd:dateTime ;
+    schema:customer ex:acme .
